@@ -1,0 +1,635 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Fancydoge NFT快闪记忆挑战</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="flash-style.css">
+    <link rel="icon" href="./assets/images/ui/icon.png" type="image/png">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        /* 游戏说明弹窗 */
+        .instructions-popup {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.9);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 2000;
+            backdrop-filter: blur(10px);
+        }
+        
+        .instructions-content {
+            background: linear-gradient(135deg, #1a1a2e, #16213e);
+            padding: 40px;
+            border-radius: 20px;
+            max-width: 600px;
+            width: 90%;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.7);
+            border: 3px solid #ffd700;
+            animation: popIn 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        
+        .instructions-content h2 {
+            color: #ffd700;
+            text-align: center;
+            margin-bottom: 25px;
+            font-size: 2rem;
+        }
+        
+        .instructions-list {
+            list-style: none;
+            padding: 0;
+            margin-bottom: 30px;
+        }
+        
+        .instructions-list li {
+            margin-bottom: 15px;
+            padding-left: 30px;
+            position: relative;
+            color: #ddd;
+            line-height: 1.5;
+        }
+        
+        .instructions-list li::before {
+            content: '✓';
+            position: absolute;
+            left: 0;
+            color: #4CAF50;
+            font-weight: bold;
+            font-size: 1.2rem;
+        }
+        
+        .start-game-btn {
+            display: block;
+            width: 100%;
+            background: linear-gradient(135deg, #6a11cb, #2575fc);
+            color: white;
+            border: none;
+            border-radius: 12px;
+            padding: 18px;
+            font-size: 1.2rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s;
+            text-align: center;
+            text-decoration: none;
+        }
+        
+        .start-game-btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 10px 25px rgba(106, 17, 203, 0.5);
+        }
+        
+        /* 音频激活按钮样式 */
+        .audio-activate-btn {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: linear-gradient(135deg, #6a11cb, #2575fc);
+            color: white;
+            border: none;
+            border-radius: 25px;
+            padding: 12px 20px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            z-index: 1000;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            box-shadow: 0 5px 15px rgba(106, 17, 203, 0.4);
+            transition: all 0.3s;
+        }
+        
+        .audio-activate-btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 20px rgba(106, 17, 203, 0.6);
+        }
+        
+        /* 音频控制面板 */
+        .audio-controls {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            z-index: 1000;
+            background: rgba(0, 0, 0, 0.8);
+            padding: 15px 20px;
+            border-radius: 25px;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            transition: all 0.3s;
+        }
+        
+        .audio-btn {
+            background: transparent;
+            border: none;
+            color: white;
+            font-size: 1.2rem;
+            cursor: pointer;
+            padding: 8px;
+            transition: all 0.3s;
+            width: 45px;
+            height: 45px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .audio-btn:hover {
+            transform: scale(1.1);
+            background: rgba(255, 255, 255, 0.1);
+        }
+        
+        #volume-slider {
+            width: 100px;
+            height: 6px;
+            -webkit-appearance: none;
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 3px;
+            outline: none;
+        }
+        
+        #volume-slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            background: #4dccff;
+            cursor: pointer;
+            border: 2px solid white;
+            box-shadow: 0 0 10px rgba(77, 204, 255, 0.5);
+        }
+        
+        /* 音频状态提示 */
+        .audio-status {
+            position: fixed;
+            top: 80px;
+            right: 20px;
+            background: rgba(0, 0, 0, 0.8);
+            color: #4dccff;
+            padding: 10px 15px;
+            border-radius: 10px;
+            font-size: 0.9rem;
+            z-index: 999;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(77, 204, 255, 0.3);
+            display: none;
+            animation: fadeInOut 3s ease;
+        }
+        
+        @keyframes fadeInOut {
+            0% { opacity: 0; transform: translateY(-10px); }
+            20% { opacity: 1; transform: translateY(0); }
+            80% { opacity: 1; transform: translateY(0); }
+            100% { opacity: 0; transform: translateY(-10px); }
+        }
+        
+        /* 游戏失败弹窗 */
+        .fail-popup {
+            border-color: #f44336;
+        }
+        
+        .fail-popup .popup-header i {
+            color: #f44336;
+        }
+        
+        /* 形状指示器 */
+        .shape-indicator {
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            background: rgba(0, 0, 0, 0.7);
+            color: #ffd700;
+            padding: 5px 10px;
+            border-radius: 15px;
+            font-size: 0.9rem;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            z-index: 10;
+        }
+    </style>
+</head>
+<body>
+    <!-- 游戏说明弹窗（首次进入时显示） -->
+    <div id="instructions-popup" class="instructions-popup" style="display: flex;">
+        <div class="instructions-content">
+            <h2><i class="fas fa-brain"></i> 快闪记忆游戏规则</h2>
+            <ul class="instructions-list">
+                <li><strong>记忆阶段</strong>：游戏开始时，所有卡片会翻开显示5秒，请记住每张卡片的位置和内容</li>
+                <li><strong>挑战阶段</strong>：右侧会显示一个卡片序列，这是你需要点击的顺序</li>
+                <li><strong>匹配阶段</strong>：在60秒内，按照右侧显示的序列顺序点击对应的卡片</li>
+                <li><strong>计分规则</strong>：正确匹配得100分，连击有额外奖励，剩余时间越多奖励越高</li>
+                <li><strong>关卡挑战</strong>：每关有3轮，完成所有轮次即可通关</li>
+                <li><strong>难度递增</strong>：随着关卡提升，卡片数量和序列长度都会增加</li>
+                <li><strong>形状变化</strong>：不同关卡会有不同的卡片排列形状，增加记忆难度</li>
+            </ul>
+            <button id="start-game-instructions" class="start-game-btn">
+                <i class="fas fa-play"></i> 开始游戏
+            </button>
+        </div>
+    </div>
+
+    <!-- 加载动画 -->
+    <div class="loading-overlay" id="loading-overlay">
+        <div class="loader"></div>
+        <div class="loading-text">加载快闪记忆游戏...</div>
+    </div>
+
+    <!-- 音频激活按钮 -->
+    <button id="audio-activate-btn" class="audio-activate-btn" style="display: flex;">
+        <i class="fas fa-volume-up"></i>
+        <span>激活音频</span>
+    </button>
+
+    <!-- 音频控制面板 -->
+    <div class="audio-controls" id="audio-controls" style="display: none;">
+        <button id="sound-toggle" class="audio-btn" title="音效开关">
+            <i class="fas fa-volume-up"></i>
+        </button>
+        <input type="range" id="volume-slider" min="0" max="1" step="0.1" value="0.7" title="音量">
+        <button id="bgm-toggle" class="audio-btn" title="背景音乐开关">
+            <i class="fas fa-music"></i>
+        </button>
+    </div>
+
+    <!-- 音频状态提示 -->
+    <div class="audio-status" id="audio-status"></div>
+
+    <!-- 快闪记忆游戏容器 -->
+    <div id="flash-game-container" class="game-container" style="display: none;">
+        <!-- 游戏头部 -->
+        <header class="game-header">
+            <h1><i class="fas fa-brain"></i> Fancydoge NFT快闪记忆挑战</h1>
+            <div class="level-info">
+                <span id="flash-level">关卡: 1/6</span>
+                <span id="flash-level-name">初级记忆</span>
+            </div>
+        </header>
+
+        <!-- 游戏状态面板 -->
+        <div class="game-stats-panel">
+            <div class="stat-item">
+                <i class="fas fa-star"></i>
+                <span class="stat-label">得分:</span>
+                <span id="flash-score" class="stat-value">0</span>
+            </div>
+            <div class="stat-item">
+                <i class="fas fa-fire"></i>
+                <span class="stat-label">连击:</span>
+                <span id="flash-combo" class="stat-value">0</span>
+            </div>
+            <div class="stat-item">
+                <i class="fas fa-clock"></i>
+                <span class="stat-label">时间:</span>
+                <span id="flash-time" class="stat-value">60s</span>
+            </div>
+            <div class="stat-item">
+                <i class="fas fa-redo"></i>
+                <span class="stat-label">轮次:</span>
+                <span id="flash-round" class="stat-value">1/3</span>
+            </div>
+            <div class="control-buttons">
+                <button id="flash-start-btn" class="btn-control">
+                    <i class="fas fa-play"></i> 开始游戏
+                </button>
+                <button id="flash-level-btn" class="btn-control">
+                    <i class="fas fa-list-ol"></i> 选关
+                </button>
+            </div>
+        </div>
+
+        <!-- 关卡选择面板 -->
+        <div id="flash-level-popup" class="level-select-panel" style="display: none;">
+            <h3><i class="fas fa-map-signs"></i> 选择关卡</h3>
+            <div id="flash-level-grid" class="level-grid">
+                <!-- 关卡按钮将通过JS动态生成 -->
+            </div>
+            <button id="flash-close-level" class="btn-secondary">
+                <i class="fas fa-times"></i> 关闭
+            </button>
+        </div>
+
+        <!-- 游戏主区域 - 改为左右布局 -->
+        <div class="game-main-area" style="display: flex; flex-direction: row; gap: 20px; align-items: flex-start;">
+            <!-- 左侧：游戏板 -->
+            <div class="game-board-wrapper" style="flex: 3; min-height: 500px; position: relative;">
+                <!-- 形状指示器 -->
+                <div id="shape-indicator" class="shape-indicator" style="display: none;">
+                    <i class="fas fa-shapes"></i>
+                    <span id="current-shape">标准网格</span>
+                </div>
+                <div id="flash-game-board" class="game-board">
+                    <!-- 卡片将通过JavaScript动态生成 -->
+                </div>
+            </div>
+            
+            <!-- 右侧：序列显示区域 -->
+            <div id="flash-sequence-board" class="sequence-board" style="flex: 1; min-width: 220px; max-width: 250px;">
+                <div class="sequence-header">
+                    <i class="fas fa-list-ol"></i>
+                    <span>需要点击的顺序:</span>
+                </div>
+                <div class="sequence-container" id="flash-sequence-container">
+                    <!-- 序列卡片将通过JS动态生成 -->
+                </div>
+            </div>
+        </div>
+        
+        <!-- 进度条 -->
+        <div class="level-progress">
+            <div class="progress-bar">
+                <div id="flash-progress-fill" class="progress-fill" style="width: 0%"></div>
+            </div>
+            <div class="progress-text">
+                <span>当前轮次进度</span>
+                <span id="flash-progress-percent">0%</span>
+            </div>
+        </div>
+
+        <!-- 游戏消息区域 -->
+        <div class="game-message-area">
+            <div id="flash-game-message" class="game-message">
+                <i class="fas fa-info-circle"></i> 点击"开始游戏"按钮开始挑战！
+            </div>
+        </div>
+
+        <!-- 游戏提示 -->
+        <div class="game-hint">
+            <i class="fas fa-lightbulb"></i>
+            <span id="flash-hint-text">先记住所有卡片位置，然后按照右侧序列点击对应卡片！</span>
+        </div>
+    </div>
+
+    <!-- 关卡通关弹窗 -->
+    <div id="flash-level-pass-popup" class="popup-overlay" style="display: none;">
+        <div class="popup-content pass-popup">
+            <div class="popup-header">
+                <i class="fas fa-trophy"></i>
+                <h2>关卡通过！</h2>
+            </div>
+            <div class="popup-body">
+                <p>你成功通过了 <span id="flash-passed-level">第1关</span></p>
+                <div class="result-stats">
+                    <div class="stat">
+                        <i class="fas fa-star"></i>
+                        <span>得分:</span>
+                        <strong id="flash-passed-score">0</strong>分
+                    </div>
+                    <div class="stat">
+                        <i class="fas fa-fire"></i>
+                        <span>最高连击:</span>
+                        <strong id="flash-passed-combo">0</strong>
+                    </div>
+                    <div class="stat">
+                        <i class="fas fa-star"></i>
+                        <span>评分:</span>
+                        <strong id="flash-passed-rating">★★★</strong>
+                    </div>
+                </div>
+                <p class="next-level-hint">准备进入下一关...</p>
+            </div>
+            <div class="popup-buttons">
+                <button id="flash-next-level-pass-btn" class="btn-primary">
+                    <i class="fas fa-arrow-right"></i> 下一关
+                </button>
+                <button id="flash-retry-pass-btn" class="btn-secondary">
+                    <i class="fas fa-redo"></i> 再玩一次
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 游戏失败弹窗 -->
+    <div id="flash-level-fail-popup" class="popup-overlay" style="display: none;">
+        <div class="popup-content fail-popup">
+            <div class="popup-header">
+                <i class="fas fa-times-circle"></i>
+                <h2>游戏失败</h2>
+            </div>
+            <div class="popup-body">
+                <p>时间到！未能完成挑战</p>
+                <div class="result-stats">
+                    <div class="stat">
+                        <i class="fas fa-star"></i>
+                        <span>得分:</span>
+                        <strong id="flash-failed-score">0</strong>分
+                    </div>
+                    <div class="stat">
+                        <i class="fas fa-fire"></i>
+                        <span>最高连击:</span>
+                        <strong id="flash-failed-combo">0</strong>
+                    </div>
+                    <div class="stat">
+                        <i class="fas fa-clock"></i>
+                        <span>剩余时间:</span>
+                        <strong id="flash-failed-time">0</strong>秒
+                    </div>
+                </div>
+                <p class="fail-hint">不要灰心，再试一次！</p>
+            </div>
+            <div class="popup-buttons">
+                <button id="flash-retry-fail-btn" class="btn-primary">
+                    <i class="fas fa-redo"></i> 重新挑战
+                </button>
+                <button id="flash-select-level-fail-btn" class="btn-secondary">
+                    <i class="fas fa-list-ol"></i> 选择关卡
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 游戏通关弹窗 -->
+    <div id="flash-game-complete-popup" class="popup-overlay" style="display: none;">
+        <div class="popup-content complete-popup">
+            <div class="popup-header">
+                <i class="fas fa-crown"></i>
+                <h2>游戏通关！</h2>
+            </div>
+            <div class="popup-body">
+                <p>恭喜你完成了所有6个关卡！</p>
+                <div class="final-stats">
+                    <div class="stat">
+                        <i class="fas fa-flag-checkered"></i>
+                        <span>总关卡:</span>
+                        <strong>6</strong>
+                    </div>
+                    <div class="stat">
+                        <i class="fas fa-star"></i>
+                        <span>总得分:</span>
+                        <strong id="flash-total-score">0</strong>
+                    </div>
+                    <div class="stat">
+                        <i class="fas fa-star"></i>
+                        <span>平均评分:</span>
+                        <strong id="flash-average-rating">★★★</strong>
+                    </div>
+                </div>
+                <p class="congrats">你是真正的快闪记忆大师！</p>
+            </div>
+            <div class="popup-buttons">
+                <button id="flash-play-again-btn" class="btn-primary">
+                    <i class="fas fa-play"></i> 重新开始
+                </button>
+                <button id="flash-view-stats-btn" class="btn-secondary">
+                    <i class="fas fa-chart-bar"></i> 查看统计
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 脚本 -->
+    <script src="audio.js"></script>
+    <script src="flash-game.js"></script>
+    
+    <script>
+        // 全局音频状态提示函数
+        function showAudioStatus(message) {
+            const statusEl = document.getElementById('audio-status');
+            if (statusEl) {
+                statusEl.textContent = message;
+                statusEl.style.display = 'block';
+                setTimeout(() => {
+                    statusEl.style.display = 'none';
+                }, 3000);
+            }
+        }
+        
+        // 页面加载完成后执行
+        document.addEventListener('DOMContentLoaded', function() {
+            console.log('页面DOM加载完成');
+            
+            // 游戏说明弹窗
+            const startGameInstructions = document.getElementById('start-game-instructions');
+            if (startGameInstructions) {
+                startGameInstructions.addEventListener('click', function() {
+                    document.getElementById('instructions-popup').style.display = 'none';
+                    document.getElementById('flash-game-container').style.display = 'block';
+                    
+                    console.log('进入游戏主界面');
+                });
+            }
+            
+            // 隐藏加载动画
+            setTimeout(function() {
+                const loadingOverlay = document.getElementById('loading-overlay');
+                if (loadingOverlay) {
+                    loadingOverlay.style.opacity = '0';
+                    setTimeout(function() {
+                        loadingOverlay.style.display = 'none';
+                    }, 500);
+                }
+            }, 1000);
+            
+            // 音频激活按钮
+            const audioActivateBtn = document.getElementById('audio-activate-btn');
+            if (audioActivateBtn) {
+                audioActivateBtn.addEventListener('click', function() {
+                    console.log('点击音频激活按钮');
+                    
+                    // 隐藏激活按钮
+                    this.style.display = 'none';
+                    
+                    // 显示音频控制面板
+                    const audioControls = document.getElementById('audio-controls');
+                    if (audioControls) {
+                        audioControls.style.display = 'flex';
+                    }
+                    
+                    // 初始化音频管理器
+                    if (window.AudioManager) {
+                        console.log('开始初始化音频...');
+                        
+                        // 先直接初始化音频
+                        const audioInitialized = window.AudioManager.initializeAudio();
+                        console.log('音频初始化结果:', audioInitialized);
+                        
+                        if (audioInitialized) {
+                            // 立即播放测试音效
+                            try {
+                                window.AudioManager.playSfx('click');
+                                console.log('播放测试音效成功');
+                            } catch (e) {
+                                console.log('播放测试音效失败:', e);
+                            }
+                            
+                            // 尝试播放背景音乐
+                            setTimeout(() => {
+                                if (window.AudioManager.toggleBGM) {
+                                    window.AudioManager.toggleBGM();
+                                }
+                                showAudioStatus('音频已激活！可以开始游戏了');
+                            }, 300);
+                        } else {
+                            showAudioStatus('音频初始化失败，请刷新页面重试');
+                        }
+                    } else {
+                        console.error('AudioManager未正确加载');
+                        showAudioStatus('音频系统加载失败，请刷新页面');
+                    }
+                });
+            }
+            
+            // 音频控制事件绑定
+            const soundToggle = document.getElementById('sound-toggle');
+            const bgmToggle = document.getElementById('bgm-toggle');
+            const volumeSlider = document.getElementById('volume-slider');
+            
+            if (soundToggle) {
+                soundToggle.addEventListener('click', function() {
+                    if (window.AudioManager && window.AudioManager.toggleSound) {
+                        const enabled = window.AudioManager.toggleSound();
+                        this.innerHTML = enabled ? '<i class="fas fa-volume-up"></i>' : '<i class="fas fa-volume-mute"></i>';
+                        this.title = enabled ? '音效开关' : '音效已关闭';
+                        
+                        // 测试音效是否工作
+                        if (enabled) {
+                            setTimeout(() => {
+                                window.AudioManager.playSfx('click');
+                            }, 100);
+                        }
+                        
+                        showAudioStatus(enabled ? '音效已开启' : '音效已关闭');
+                    }
+                });
+            }
+            
+            if (bgmToggle) {
+                bgmToggle.addEventListener('click', function() {
+                    if (window.AudioManager && window.AudioManager.toggleBGMState) {
+                        const enabled = window.AudioManager.toggleBGMState();
+                        this.innerHTML = enabled ? '<i class="fas fa-music"></i>' : '<i class="fas fa-music-slash"></i>';
+                        this.title = enabled ? '背景音乐开关' : '背景音乐已关闭';
+                        
+                        showAudioStatus(enabled ? '背景音乐已开启' : '背景音乐已关闭');
+                    }
+                });
+            }
+            
+            if (volumeSlider) {
+                volumeSlider.addEventListener('input', function() {
+                    if (window.AudioManager && window.AudioManager.setVolume) {
+                        const volume = parseFloat(this.value);
+                        window.AudioManager.setVolume(volume);
+                        
+                        showAudioStatus(`音量: ${Math.round(volume * 100)}%`);
+                    }
+                });
+            }
+            
+            // 暴露给其他脚本使用
+            window.showAudioStatus = showAudioStatus;
+        });
+    </script>
+</body>
+</html>
